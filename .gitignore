@@ -8,3 +8,44 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Secretos: variables de entorno (solo se versiona la plantilla)
+.env
+.env.*
+!.env.example
+.envrc
+
+# Secretos: claves, certificados y credenciales
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+credentials.json
+secrets.*
+*.secret
+.netrc
+.pypirc
+
+# Claude Code: ajustes locales y worktrees de los agentes
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# EBIS Agents: contratos y estado de la wave en curso (no se versiona)
+.workflow/
+
+# Cachés de herramientas (ruff, basedpyright, pytest, coverage)
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Logs y ficheros del sistema/editor
+*.log
+.DS_Store
+.idea/
