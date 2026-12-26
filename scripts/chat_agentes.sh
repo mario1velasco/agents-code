@@ -20,10 +20,11 @@ NOMBRE_WT=chat-agentes
 RAMA_WT="worktree-$NOMBRE_WT"
 WT="$REPO/.claude/worktrees/$NOMBRE_WT"
 
-limpiar() {
-  if [ -e "$WT" ]; then git -C "$REPO" worktree remove --force ".claude/worktrees/$NOMBRE_WT"; fi
+limpiar() {                                                             # falla si el worktree sigue ahí
+  if [ -e "$WT" ]; then git -C "$REPO" worktree remove --force ".claude/worktrees/$NOMBRE_WT" || return 1; fi
   git -C "$REPO" branch -q -D "$RAMA_WT" 2>/dev/null
   git -C "$REPO" worktree prune
+  [ ! -e "$WT" ]
 }
 
 preparar() {
@@ -33,6 +34,10 @@ preparar() {
   [ -d "$WT" ] || git -C "$REPO" worktree add -q ".claude/worktrees/$NOMBRE_WT" -b "$RAMA_WT" "$base"
   echo "Repositorio: $REPO (rama $base)"
   echo "Worktree:    $WT (rama $RAMA_WT)"
+  if [ "$(git -C "$WT" rev-parse HEAD)" != "$(git -C "$REPO" rev-parse HEAD)" ]; then   # se reutilizó uno antiguo
+    echo "Aviso: el worktree no está en tu último commit de $base; los agentes no verán lo más nuevo."
+    echo "       Para rehacerlo: $0 limpiar <repositorio> y vuelve a arrancar."
+  fi
 }
 
 case "$modo" in
@@ -40,6 +45,8 @@ case "$modo" in
   real)
     [ -n "${ANTHROPIC_API_KEY:-}" ] && echo "Aviso: ANTHROPIC_API_KEY está definida; los agentes se cobrarán por API, no a tu suscripción."
     preparar; exec uv run chat-agentes --repo "$WT" "$@" ;;
-  limpiar) limpiar; echo "Worktree $NOMBRE_WT borrado"; git -C "$REPO" worktree list ;;
+  limpiar)
+    limpiar || { echo "No se ha podido borrar el worktree $WT"; exit 1; }
+    echo "Worktree $NOMBRE_WT borrado"; git -C "$REPO" worktree list ;;
   *) echo "Uso: $0 mock|real|limpiar <carpeta del repositorio> [opciones]"; exit 1 ;;
 esac
