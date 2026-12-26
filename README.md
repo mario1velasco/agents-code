@@ -5,8 +5,10 @@
 agent-waves es un orquestador pequeño construido sobre el Claude Agent SDK. Publicas un diseño como issue de GitHub. Un agente Planificador lo reparte en *contratos* pequeños y verificables, y los agentes Worker los ejecutan en paralelo, cada uno en un worktree de git aislado. Cada contrato lo comprueba el código, no el agente: qué ficheros ha tocado y si pasa un quality gate estricto. Tú revisas el resultado y abres el PR. Un panel web te deja ver cada llamada a herramienta, hablar con los agentes, pararlos y saber cuánto cuesta cada uno.
 
 > **Estado (26 de diciembre de 2026).** El repositorio tiene dos proyectos dentro de `src/`:
-> 1. **`chat_agentes`, ya funciona.** Es una copia de EBIS Agents (el material del Ejercicio 4 del máster de EBIS) con nombres más claros, y se comporta igual que el original. Ver [Arrancar el chat](#arrancar-el-chat).
+> 1. **`chat_agentes`, ya funciona.** Es una copia de EBIS Agents (el material del Ejercicio 4 del máster de EBIS) con nombres más claros, y se comporta igual que el original. Ver [Arrancar con Docker](#arrancar-con-docker) o [Arrancar sin Docker](#arrancar-sin-docker).
 > 2. **`facturas_api`, ya funciona.** Es una API de facturas (FastAPI + SQLite) sobre la que trabajan los agentes del chat. Ver [La API de facturas](#la-api-de-facturas).
+>
+> Lo más rápido para probarlo es [Docker](#arrancar-con-docker): `docker compose up --build`.
 >
 > El [roadmap](plan/00-roadmap.md) describe la versión completa de agent-waves.
 
@@ -85,6 +87,7 @@ El objetivo es **funcionar igual que la implementación de referencia**, rehecha
 | `src/chat_agentes/` | Proyecto 1, el chat: `orquestador.py` (Claude Agent SDK + FastAPI), `web/` (el panel y la ayuda de cuentas), `plantilla_gate/` (el quality gate que se instala al despachar una issue) y `simulacion/` (datos del modo simulación) |
 | `src/facturas_api/` | Proyecto 2, la API de facturas: `main.py` (rutas), `models.py` (Pydantic), `db.py` (SQLite) y `reglas.py` (reglas de negocio) |
 | `scripts/chat_agentes.sh` | Lanzador: crea el worktree de los agentes en el repositorio destino y arranca el chat |
+| `Dockerfile`, `compose.yaml`, `docker/` | La imagen y los dos servicios (`chat` y `api`) para arrancarlo todo con Docker |
 | `tests/` | Tests con pytest, uno por módulo |
 | `src/mi_proyecto/` | El paquete `uv` del Ejercicio 4 (un hola mundo) |
 | `plan/` | El roadmap (`00-roadmap.md`) y `TODO.md`, que escribe el Arquitecto |
@@ -92,7 +95,54 @@ El objetivo es **funcionar igual que la implementación de referencia**, rehecha
 | `CLAUDE.md` | Las reglas que lee todo agente antes de trabajar aquí |
 | `.env.example` | API keys opcionales para los agentes. Cópialo a `.env`, que nunca se commitea |
 
-## Arrancar el chat
+## Arrancar con Docker
+
+Solo necesitas Docker (con `docker compose`) y, para el modo real, tu sesión de Claude Code iniciada en tu máquina. La imagen ya trae Python, uv, git, `gh` y Claude Code.
+
+Desde la raíz del repositorio:
+
+```bash
+docker compose up --build        # la primera vez construye la imagen (~1,8 GB); después basta con docker compose up
+```
+
+Arranca dos servicios:
+
+| Servicio | Dirección | Qué es |
+|---|---|---|
+| `chat` | http://localhost:8000 | El chat de agentes, en **simulación**: sin modelo y sin coste |
+| `api` | http://localhost:8001/docs | La API de facturas (clave `facturas-demo-2026`) |
+
+Para pararlo: Ctrl+C, o `docker compose down` si lo arrancaste en segundo plano con `-d`.
+
+### Modo real (agentes de verdad)
+
+```bash
+export GH_TOKEN=$(gh auth token)     # para ver las issues y abrir PRs desde el contenedor
+MODO=real docker compose up
+```
+
+- **Claude Code.** El contenedor usa tu sesión: monta `~/.claude` y `~/.claude.json`. Los agentes gastan de tu suscripción. Si prefieres no montar esa carpeta, genera un token con `claude setup-token` y pásalo con `export CLAUDE_CODE_OAUTH_TOKEN=...`.
+- **API key.** Si defines `ANTHROPIC_API_KEY`, los agentes se cobran por API (pago por uso). El chat lo avisa al arrancar.
+- **git.** Los commits de los agentes llevan tu nombre y correo: el contenedor monta `~/.gitconfig` en solo lectura.
+
+### Qué hace el contenedor con tu repositorio
+
+- **El repositorio se monta en la misma ruta que en tu máquina.** Así los worktrees que crea el chat (`.claude/worktrees/...`) funcionan también con tu git, fuera de Docker.
+- **Lo que crean los agentes es tuyo, no de root**, porque el chat corre con tu usuario (UID 1000 por defecto). Si tu UID es otro: `CHAT_UID=$(id -u) CHAT_GID=$(id -g) docker compose up`.
+- **El entorno de Python de Docker va en `.venv-docker/`**, que no se versiona y no toca tu `.venv`.
+- **La base de datos de la API** vive en el volumen `facturas`. `docker compose down -v` la borra.
+
+Más órdenes útiles:
+
+```bash
+docker compose run --rm --no-deps chat ./scripts/chat_agentes.sh limpiar .   # borra el worktree de los agentes
+docker compose run --rm --no-deps chat uv run pytest -q                       # los tests, dentro del contenedor
+docker compose logs -f chat                                                   # ver qué hace el chat
+```
+
+Igual que sin Docker, los agentes trabajan sobre tu **último commit**. Si commiteas algo que quieres que vean, ejecuta `limpiar` y vuelve a arrancar.
+
+## Arrancar sin Docker
 
 Desde la raíz de este proyecto. El `.` del final es el repositorio sobre el que trabajan los agentes: este mismo.
 
@@ -157,6 +207,8 @@ La API trae tres problemas para que los agentes tengan trabajo de verdad. Son la
 Además, `db.py` y `models.py` no pasan basedpyright estricto. El contrato que los toque tiene que dejarlos en `GATE: PASS`.
 
 ## Requisitos
+
+Con Docker, solo Docker; para el modo real, además, tu sesión de Claude Code y `gh` en tu máquina. Sin Docker:
 
 - Linux, macOS o WSL, con `git` y [`uv`](https://docs.astral.sh/uv/)
 - Python 3.12 o superior
