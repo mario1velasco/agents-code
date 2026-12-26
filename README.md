@@ -6,7 +6,7 @@ agent-waves es un orquestador pequeño construido sobre el Claude Agent SDK. Pub
 
 > **Estado (26 de diciembre de 2026).** El repositorio tiene dos proyectos dentro de `src/`:
 > 1. **`chat_agentes`, ya funciona.** Es una copia de EBIS Agents (el material del Ejercicio 4 del máster de EBIS) con nombres más claros, y se comporta igual que el original. Ver [Arrancar el chat](#arrancar-el-chat).
-> 2. **Un segundo mini proyecto, por definir.**
+> 2. **`facturas_api`, ya funciona.** Es una API de facturas (FastAPI + SQLite) sobre la que trabajan los agentes del chat. Ver [La API de facturas](#la-api-de-facturas).
 >
 > El [roadmap](plan/00-roadmap.md) describe la versión completa de agent-waves.
 
@@ -83,6 +83,7 @@ El objetivo es **funcionar igual que la implementación de referencia**, rehecha
 | Ruta | Qué es |
 |---|---|
 | `src/chat_agentes/` | Proyecto 1, el chat: `orquestador.py` (Claude Agent SDK + FastAPI), `web/` (el panel y la ayuda de cuentas), `plantilla_gate/` (el quality gate que se instala al despachar una issue) y `simulacion/` (datos del modo simulación) |
+| `src/facturas_api/` | Proyecto 2, la API de facturas: `main.py` (rutas), `models.py` (Pydantic), `db.py` (SQLite) y `reglas.py` (reglas de negocio) |
 | `scripts/chat_agentes.sh` | Lanzador: crea el worktree de los agentes en el repositorio destino y arranca el chat |
 | `tests/` | Tests con pytest, uno por módulo |
 | `src/mi_proyecto/` | El paquete `uv` del Ejercicio 4 (un hola mundo) |
@@ -115,6 +116,46 @@ Opciones extra, al final del comando: `--puerto 8010`, `--concurrencia 2`, `--mo
 
 También puedes apuntarlo a otro repositorio git (`./scripts/chat_agentes.sh mock ~/otro-repo`). Para que allí funcione `/plan`, ese repositorio necesita su propio `CLAUDE.md`, la skill `.claude/skills/plan/` y `plan/TODO.md`: puedes copiar los de este.
 
+## La API de facturas
+
+Un ERP simulado: valida y registra facturas de proveedores y las guarda en SQLite. Es el proyecto sobre el que trabajan los agentes del chat: las issues que despachas piden cambios en esta API.
+
+```bash
+uv run facturas-api        # http://localhost:8001/docs (el 8000 es del chat)
+```
+
+Todas las rutas salvo `/health` exigen la cabecera `X-API-Key: facturas-demo-2026` (variable `FACTURAS_API_KEY`). La base de datos es `facturas.db` en la carpeta desde la que la arrancas (variable `FACTURAS_DB`), y no se versiona.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/health` | Comprobación de vida |
+| POST | `/facturas/validar` | Reglas de negocio y estado sugerido (no guarda) |
+| POST | `/facturas` | Registra la factura (201) o la actualiza si ya existe (200) |
+| GET | `/facturas` · `/facturas/{numero}` · `/facturas/resumen` | Consultas |
+| GET | `/proveedores/{cif}` | Maestro de proveedores (404 si no existe) |
+| DELETE | `/facturas` | Vacía las facturas (reiniciar la demo) |
+
+Un JSON que no cumple el modelo devuelve **422** indicando el campo.
+
+Las reglas (`reglas.py`) sugieren un estado:
+- **rechazar** si base + IVA no coincide con el total;
+- **revisar** si el CIF falta o no tiene formato válido, si el proveedor no está en el maestro o no está homologado, o si el total es de 5.000 € o más;
+- **OK** en el resto de casos.
+
+```bash
+curl -H "X-API-Key: facturas-demo-2026" http://localhost:8001/facturas/resumen
+```
+
+### Deuda dejada a propósito
+
+La API trae tres problemas para que los agentes tengan trabajo de verdad. Son las tres issues de ejemplo del chat:
+
+1. **Falta un informe de facturación por proveedor.**
+2. **`GET /facturas` no pagina.**
+3. **La API arranca con una clave por defecto conocida** si falta `FACTURAS_API_KEY`.
+
+Además, `db.py` y `models.py` no pasan basedpyright estricto. El contrato que los toque tiene que dejarlos en `GATE: PASS`.
+
 ## Requisitos
 
 - Linux, macOS o WSL, con `git` y [`uv`](https://docs.astral.sh/uv/)
@@ -128,6 +169,7 @@ También puedes apuntarlo a otro repositorio git (`./scripts/chat_agentes.sh moc
 uv sync
 uv run pytest -q       # solo recoge tests/
 uv run chat-agentes --help
+uv run facturas-api    # la API, en el puerto 8001
 ```
 
 Cada fase se planifica como un ticket con criterios de aceptación (`plan-ticket`) y se construye test-first (`tdd`). Los tests nunca llaman al modelo real, salvo los marcados `live`.

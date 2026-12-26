@@ -37,9 +37,15 @@ El proyecto pasa a tener dos proyectos dentro de `src/`:
    - el JSON que lee el panel no cambia;
    - 15 tests en `tests/test_orquestador.py`;
    - todavía no pasa basedpyright estricto.
-2. **Un segundo mini proyecto en `src/`**, por definir.
+2. **`src/facturas_api/`, hecho.** Es la API de facturas sobre la que trabajan los agentes (FastAPI + SQLite):
+   - es el estado *anterior* a las issues de ejemplo, reconstruido desde los ficheros de `mock/` de la referencia (`models.py`, `db.py` y `main.py`, quitando lo que añadía la issue #1);
+   - `reglas.py` es nuevo (no estaba en el material): cuatro reglas puras;
+   - nombres: `FACTURAS_API_KEY`, `FACTURAS_DB` y la clave `facturas-demo-2026`; puerto 8001, porque el 8000 es del chat;
+   - 28 tests en `tests/test_reglas.py`, `tests/test_db.py` y `tests/test_facturas_api.py`;
+   - las tres issues de ejemplo del chat describen su estado real, así que se pueden despachar de verdad;
+   - deuda a propósito: `db.py` (7 errores) y `models.py` (4 errores) no pasan basedpyright estricto. Lo demás pasa el gate.
 
-Las fases de abajo planeaban reescribir la herramienta desde cero. Hay que revisarlas cuando el segundo proyecto esté definido.
+Las fases de abajo planeaban reescribir la herramienta desde cero. Hay que revisarlas con esta nueva estructura.
 
 ## Contexto (medido en el repositorio, 2026-12-23)
 
