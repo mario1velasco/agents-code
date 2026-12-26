@@ -14,13 +14,13 @@ Proyecto Python de prácticas (Tema 11 · Sesión 3). Lo gestiona `uv`. Código 
 - Nunca silenciar una herramienta: ni `noqa`, ni `type: ignore`, ni tests debilitados.
 
 ## Git
-- Una rama por issue: `feat/issue-N` desde `main` (la crea EBIS Agents).
+- Una rama por issue: `feat/issue-N` desde `main` (la crea Chat Agentes).
 - Conventional Commits en inglés (`feat(facturas): ...`), uno por tarea.
 - Nunca reescribir historia ni commitear secretos.
 
 ## Quality gate
 - `scripts/gate.sh [--tests <rutas>] <ficheros>`: ruff, basedpyright estricto y pytest. Tiene que terminar en `GATE: PASS`.
-- EBIS Agents añade `scripts/gate.sh` y su configuración la primera vez que despacha una issue.
+- Chat Agentes añade `scripts/gate.sh` y su configuración la primera vez que despacha una issue.
 - Tests de todo el proyecto: `uv run pytest -q`.
 
 ## Roles

@@ -4,7 +4,11 @@
 
 agent-waves es un orquestador pequeño construido sobre el Claude Agent SDK. Publicas un diseño como issue de GitHub. Un agente Planificador lo reparte en *contratos* pequeños y verificables, y los agentes Worker los ejecutan en paralelo, cada uno en un worktree de git aislado. Cada contrato lo comprueba el código, no el agente: qué ficheros ha tocado y si pasa un quality gate estricto. Tú revisas el resultado y abres el PR. Un panel web te deja ver cada llamada a herramienta, hablar con los agentes, pararlos y saber cuánto cuesta cada uno.
 
-> **Estado: planificación (diciembre de 2026).** Todavía no hay nada de agent-waves programado. El repositorio contiene el punto de partida (un paquete `uv` del Ejercicio 4 del máster de EBIS), la implementación de referencia que tiene que igualar y el [roadmap](plan/00-roadmap.md). Ver [Roadmap](#roadmap).
+> **Estado (26 de diciembre de 2026).** El repositorio tiene dos proyectos dentro de `src/`:
+> 1. **`chat_agentes`, ya funciona.** Es una copia de EBIS Agents (el material del Ejercicio 4 del máster de EBIS) con nombres más claros, y se comporta igual que el original. Ver [Arrancar el chat](#arrancar-el-chat).
+> 2. **Un segundo mini proyecto, por definir.**
+>
+> El [roadmap](plan/00-roadmap.md) describe la versión completa de agent-waves.
 
 ## Por qué
 
@@ -78,26 +82,38 @@ El objetivo es **funcionar igual que la implementación de referencia**, rehecha
 
 | Ruta | Qué es |
 |---|---|
-| `src/mi_proyecto/` | El paquete `uv` del Ejercicio 4. La Fase 0 lo renombra a `agent_waves` |
+| `src/chat_agentes/` | Proyecto 1, el chat: `orquestador.py` (Claude Agent SDK + FastAPI), `web/` (el panel y la ayuda de cuentas), `plantilla_gate/` (el quality gate que se instala al despachar una issue) y `simulacion/` (datos del modo simulación) |
+| `scripts/chat_agentes.sh` | Lanzador: crea el worktree de los agentes en el repositorio destino y arranca el chat |
+| `tests/` | Tests con pytest, uno por módulo |
+| `src/mi_proyecto/` | El paquete `uv` del Ejercicio 4 (un hola mundo) |
 | `plan/` | El roadmap (`00-roadmap.md`) y `TODO.md`, que escribe el Arquitecto |
 | `.claude/skills/` | Skills para los agentes: `plan` (Arquitecto), `plan-ticket` (ticket con criterios de aceptación), `tdd` (rojo → verde) y `python-developer` |
 | `CLAUDE.md` | Las reglas que lee todo agente antes de trabajar aquí |
-| `example/Practica_4/` | La referencia: EBIS Agents y el enunciado del Ejercicio 4 (PDF) |
 | `.env.example` | API keys opcionales para los agentes. Cópialo a `.env`, que nunca se commitea |
 
-## Probar la referencia ya
+## Arrancar el chat
 
-agent-waves todavía no funciona, pero la referencia sí. Su modo simulación no cuesta nada:
+Desde la raíz de este proyecto. El `.` del final es el repositorio sobre el que trabajan los agentes: este mismo.
 
 ```bash
-cd example/Practica_4/ebis-agents
-uv sync
-./scripts/ebis_agents.sh mock /ruta/a/un/repo/git        # simulación · http://localhost:8000
-./scripts/ebis_agents.sh real /ruta/a/un/repo/git        # agentes reales, con tu sesión de Claude Code
-./scripts/ebis_agents.sh limpiar /ruta/a/un/repo/git     # borra el worktree de los agentes
+uv sync                                  # una vez: instala claude-agent-sdk, fastapi y uvicorn
+./scripts/chat_agentes.sh mock .         # simulación, sin modelo ni coste · abre http://localhost:8000
+./scripts/chat_agentes.sh real .         # agentes reales, con tu sesión de Claude Code
+./scripts/chat_agentes.sh limpiar .      # borra el worktree de los agentes
 ```
 
-El repositorio destino necesita al menos un commit, porque los agentes trabajan en un worktree que se crea a partir de él. En modo real, para ver las issues, también hace falta `gh auth login`.
+Para pararlo, Ctrl+C en la terminal.
+
+Los agentes no trabajan en tu carpeta, sino en un worktree creado a partir de tu último commit: `.claude/worktrees/chat-agentes`, en la rama `worktree-chat-agentes`. Por eso lo que quieras que vean (por ejemplo, una skill nueva) tiene que estar commiteado antes de arrancar. Si cambias algo después, ejecuta `limpiar` y vuelve a arrancar.
+
+En modo real:
+
+- comprueba que `echo $ANTHROPIC_API_KEY` sale vacío, o los agentes se cobrarán por API en vez de a tu suscripción;
+- para ver las issues de GitHub, hace falta `gh auth login`.
+
+Opciones extra, al final del comando: `--puerto 8010`, `--concurrencia 2`, `--modelo haiku` y `--velocidad 2` (esta última, solo en simulación).
+
+También puedes apuntarlo a otro repositorio git (`./scripts/chat_agentes.sh mock ~/otro-repo`). Para que allí funcione `/plan`, ese repositorio necesita su propio `CLAUDE.md`, la skill `.claude/skills/plan/` y `plan/TODO.md`: puedes copiar los de este.
 
 ## Requisitos
 
@@ -110,16 +126,16 @@ El repositorio destino necesita al menos un commit, porque los agentes trabajan 
 
 ```bash
 uv sync
-uv run mi-proyecto     # «Hello from mi-proyecto!» hasta la Fase 0
-uv run pytest -q
+uv run pytest -q       # solo recoge tests/
+uv run chat-agentes --help
 ```
 
 Cada fase se planifica como un ticket con criterios de aceptación (`plan-ticket`) y se construye test-first (`tdd`). Los tests nunca llaman al modelo real, salvo los marcados `live`.
 
 ## Créditos
 
-agent-waves reproduce el comportamiento de **EBIS Agents**, el material de los Ejercicios 4 y 5 (Tema 11 · Sesión 3, *Orquestar agentes con Claude Code y el Claude Agent SDK*) del máster de EBIS Business Techschool. La referencia está en `example/Practica_4/` y es de EBIS.
+agent-waves reproduce el comportamiento de **EBIS Agents**, el material de los Ejercicios 4 y 5 (Tema 11 · Sesión 3, *Orquestar agentes con Claude Code y el Claude Agent SDK*) del máster de EBIS Business Techschool. El código original y el enunciado del ejercicio son de EBIS. Ya no están en la versión actual del repositorio, pero siguen en el historial de git: commit `d1c1416`, carpeta `example/`.
 
 ## Licencia
 
-Todavía sin licencia: está prevista una licencia MIT para el código propio de agent-waves en la Fase 0. El contenido de `example/` no queda cubierto por ella.
+Todavía sin licencia: está prevista una licencia MIT para el código propio de agent-waves en la Fase 0. El material de EBIS que queda en el historial de git no está cubierto por ella.

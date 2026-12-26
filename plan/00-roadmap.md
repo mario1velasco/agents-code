@@ -19,12 +19,27 @@ Para quién es:
 
 ## Reglas básicas
 
-- **Mismo comportamiento que la referencia.** La referencia es *EBIS Agents* (material del Ejercicio 4, Tema 11 · Sesión 3 del máster de EBIS). Está versionada en `example/Practica_4/` (el PDF del ejercicio y el código), para poder contrastar cualquier comportamiento. agent-waves tiene que funcionar exactamente igual: los mismos flujos, comprobaciones, límites y demo de simulación (ver *Comportamiento de la referencia que hay que igualar*). Se pueden reutilizar y adaptar su código, sus prompts, su HTML y su quality gate. El README la cita.
+- **Mismo comportamiento que la referencia.** La referencia es *EBIS Agents* (material del Ejercicio 4, Tema 11 · Sesión 3 del máster de EBIS). Su copia funcional es `src/chat_agentes/`. El original (el PDF del ejercicio y el código) se borró del repositorio el 2026-12-26, pero sigue en el historial de git: commit `d1c1416`, carpeta `example/`, para poder contrastar cualquier comportamiento. agent-waves tiene que funcionar exactamente igual: los mismos flujos, comprobaciones, límites y demo de simulación (ver *Comportamiento de la referencia que hay que igualar*). Se pueden reutilizar y adaptar su código, sus prompts, su HTML y su quality gate. El README la cita.
 - **Español** para el código, los identificadores, el README, la documentación y los textos del panel, como la referencia y como dice `CLAUDE.md`. Los commits siguen en inglés (Conventional Commits), también por `CLAUDE.md`.
 - **Una fase = un ticket.** Cada fase se planifica con `plan-ticket` (historia de usuario y criterios de aceptación) y se construye test-first con `tdd`, un criterio de aceptación por ciclo rojo → verde.
 - **Cada fase termina con algo demostrable**, escrito en su línea *Hecho cuando*.
 - **Sin modelo real en los tests.** El SDK queda detrás de una interfaz. Los tests usan un ejecutor falso, y solo unos pocos tests marcados `live` llaman al modelo real.
 - **El coste es una funcionalidad.** Cada agente tiene un tope de turnos y otro de dólares, y el panel siempre enseña los tokens y el coste.
+
+## Cambio de rumbo (2026-12-26)
+
+El proyecto pasa a tener dos proyectos dentro de `src/`:
+
+1. **`src/chat_agentes/`, hecho.** Es una copia de EBIS Agents con nombres más claros, no una reescritura:
+   - `orquestador.py`, `web/`, `plantilla_gate/`, `simulacion/` y el lanzador `scripts/chat_agentes.sh`;
+   - el chat trabaja sobre este mismo repositorio, cuyo `CLAUDE.md` y skill `/plan` hacen de plantilla; por eso no hay una carpeta aparte con la plantilla;
+   - los flujos en simulación dan el mismo resultado que el original (comparado con el mismo guion);
+   - el JSON que lee el panel no cambia;
+   - 15 tests en `tests/test_orquestador.py`;
+   - todavía no pasa basedpyright estricto.
+2. **Un segundo mini proyecto en `src/`**, por definir.
+
+Las fases de abajo planeaban reescribir la herramienta desde cero. Hay que revisarlas cuando el segundo proyecto esté definido.
 
 ## Contexto (medido en el repositorio, 2026-12-23)
 
@@ -36,7 +51,7 @@ Para quién es:
   - `.env.example`, con tres huecos para API keys (`ANTHROPIC_API_KEY`, `_2` y `_3`);
   - un `.gitignore` reforzado para secretos, `.workflow/` y `.claude/worktrees/`;
   - un `README.md` en español que describe el proyecto y su estado.
-- La referencia, EBIS Agents, está en `example/Practica_4/ebis-agents/`:
+- La referencia, EBIS Agents, estaba en `example/Practica_4/ebis-agents/` (se borró el 2026-12-26; sigue en el historial de git: commit `d1c1416`, carpeta `example/`):
   - usa `claude-agent-sdk==0.2.190`, FastAPI, uvicorn y Pydantic;
   - tiene un único script de 1.293 líneas (`sdk/ebis_agents.py`), un panel de 611 líneas (`sdk/ebis_agents.html`), una página de ayuda de cuentas de 84 líneas (`sdk/ebis_agents_ayuda.html`), un lanzador (`scripts/ebis_agents.sh`) y un quality gate en bash (`reglas/`: ruff, basedpyright estricto y pytest);
   - de `mock/planificador/`, el script solo lee `plan.json`. Los ficheros de `S1` a `S4` son salidas de ejemplo que nada carga.
@@ -46,13 +61,13 @@ Para quién es:
 El Ejercicio 5 se hace **en este repositorio, tal como está ahora**. Usa el `CLAUDE.md` y la skill `/plan` del curso y el paquete `mi-proyecto`:
 
 1. `/plan` diseña un módulo de facturas y lo publica como issue #2.
-2. EBIS Agents la despacha.
+2. Chat Agentes la despacha.
 3. Un PR la cierra.
 
 Tiene que hacerse **antes de la Fase 0**, por dos motivos:
 
 - La Fase 0 adapta esos ficheros.
-- Al despachar una issue, EBIS Agents commitea sus ficheros del gate (`scripts/gate.sh`, `ruff.strict.toml`, `pyrightconfig.strict.json`). La Fase 0 los sustituye por los nuestros.
+- Al despachar una issue, Chat Agentes commitea sus ficheros del gate (`scripts/gate.sh`, `ruff.strict.toml`, `pyrightconfig.strict.json`). La Fase 0 los sustituye por los nuestros.
 
 El historial del repositorio conserva el ejercicio como punto de partida del proyecto.
 
@@ -76,7 +91,7 @@ El historial del repositorio conserva el ejercicio como punto de partida del pro
 | Pull request (`Closes #N`) o merge local `--no-ff` | 10 |
 | Modo simulación, sin modelo y sin coste | 11 |
 
-## Comportamiento de la referencia que hay que igualar (medido en `example/Practica_4/`, 2026-12-23)
+## Comportamiento de la referencia que hay que igualar (medido en EBIS Agents el 2026-12-23; hoy, en `src/chat_agentes/`)
 
 Los detalles que cada fase tiene que reproducir. Cuando se escriba el ticket de una fase, sus criterios de aceptación salen de aquí y del código de la referencia.
 
@@ -178,9 +193,9 @@ tests/
 
 ### Fase 0 · Cimientos
 
-- **Renombrar** el repositorio a `agent-waves`. El repositorio de GitHub y la URL del remoto ya están (2026-12-23). Falta la carpeta local: primero hay que parar EBIS Agents y después ejecutar `git worktree repair`.
+- **Renombrar** el repositorio a `agent-waves`. El repositorio de GitHub y la URL del remoto ya están (2026-12-23). Falta la carpeta local: primero hay que parar Chat Agentes y después ejecutar `git worktree repair`.
 - **Renombrar el paquete** de `mi-proyecto` a `agent-waves` (`src/agent_waves/`), con un comando `waves`.
-- **Decidir qué se hace con el módulo de facturas del Ejercicio 5:** moverlo a `examples/` (no a `example/`, donde está la referencia) o quitarlo.
+- **Decidir qué se hace con el módulo de facturas del Ejercicio 5:** moverlo a `examples/` o quitarlo.
 - **Adaptar los ficheros del curso** a agent-waves: `CLAUDE.md`, la skill `/plan`, el quality gate y su configuración.
 - **Herramientas:** ruff y basedpyright estrictos, pytest con un marcador `live`, GitHub Actions (lint, tipos y tests) y licencia MIT. El README ya existe: hay que mantener al día su sección *Estado*.
 
@@ -259,7 +274,7 @@ tests/
 
 - Un envoltorio de `gh`: comprueba la sesión y, si falta, explica cómo arreglarlo; lista y recarga las issues abiertas.
 - Leer las skills del repositorio destino de `.claude/skills/`.
-- `plantillas/repo_destino/`: lo que un usuario copia en su repositorio (`CLAUDE.md`, `/plan`, `plan/TODO.md` y el quality gate), adaptado de `para_tu_repo/` y `reglas/` de la referencia.
+- `plantillas/repo_destino/`: lo que un usuario copia en su repositorio (`CLAUDE.md`, `/plan`, `plan/TODO.md` y el quality gate), a partir de `src/chat_agentes/plantilla_gate/` y de los `CLAUDE.md`, `/plan` y `plan/TODO.md` de este repositorio.
 
 **Hecho cuando:** el panel lista las issues abiertas del repositorio destino y su skill `/plan`.
 
@@ -326,4 +341,4 @@ tests/
 - **Coste de la API.** Las ejecuciones reales gastan dinero, así que cada agente tiene un tope de dólares. Los tests nunca llaman al modelo, salvo los marcados `live`.
 - **Cambios del SDK.** `claude-agent-sdk` cambia rápido. La versión está fijada, y todo lo específico del SDK vive en `ejecutor.py` y en los adaptadores de hooks.
 - **Plataformas.** Solo Linux, macOS y WSL, igual que Claude Code con worktrees y bash.
-- **Material del curso en el repositorio.** `example/Practica_4/` (el PDF del ejercicio y el código de EBIS Agents) es de EBIS. Antes de hacer público el repositorio (Fase 12), hay que pedir permiso a EBIS o quitarlo. Además, queda fuera de la licencia MIT, que solo cubre el código propio de agent-waves.
+- **Material del curso en el repositorio.** El código de EBIS Agents es de EBIS, y `src/chat_agentes/` es una copia suya. El PDF y el original ya no están en la versión actual, pero siguen en el historial (commit `d1c1416`). Antes de hacer público el repositorio (Fase 12), hay que pedir permiso a EBIS o limpiar el historial y sustituir la copia por código propio. Además, queda fuera de la licencia MIT, que solo cubre el código propio de agent-waves.
