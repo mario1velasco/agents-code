@@ -1277,6 +1277,7 @@ def main() -> None:
     parser.add_argument("--mock", action="store_true", help="simulación: sin modelo ni red")
     parser.add_argument("--velocidad", type=float, default=1.0, help="solo --mock: 2 = el doble de rápido")
     parser.add_argument("--puerto", type=int, default=8000)
+    parser.add_argument("--host", default="127.0.0.1", help="dirección en la que escucha (en Docker, 0.0.0.0)")
     ARGS = parser.parse_args()
     if not ARGS.repo:
         parser.error("indica la carpeta sobre la que trabajan los agentes: --repo <carpeta>")
@@ -1297,7 +1298,7 @@ def main() -> None:
         NOMBRE_REPO = Path(ARGS.repo).resolve().name
 
     print(f"Panel: http://localhost:{ARGS.puerto}" + ("   (SIMULACIÓN --mock)" if ARGS.mock else ""))
-    uvicorn.run(app, host="127.0.0.1", port=ARGS.puerto, log_level="warning")
+    uvicorn.run(app, host=ARGS.host, port=ARGS.puerto, log_level="warning")
 
 
 if __name__ == "__main__":
