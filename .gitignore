@@ -6,8 +6,9 @@ dist/
 wheels/
 *.egg-info
 
-# Virtual environments
+# Virtual environments (.venv-docker: el de Docker, ver compose.yaml)
 .venv
+.venv-docker/
 
 # Secretos: variables de entorno (solo se versiona la plantilla)
 .env

@@ -1,0 +1,13 @@
+# Fuera del contexto de la imagen: secretos, entornos, cachés y git
+.env
+.env.*
+!.env.example
+.git/
+.venv/
+.venv-docker/
+.claude/worktrees/
+.workflow/
+*.db
+**/__pycache__/
+.ruff_cache/
+.pytest_cache/

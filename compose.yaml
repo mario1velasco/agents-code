@@ -1,0 +1,42 @@
+# Los dos proyectos con Docker. Desde la raíz del repositorio:
+#   docker compose up --build                 chat en simulación (http://localhost:8000) + API (http://localhost:8001/docs)
+#   MODO=real docker compose up --build       chat con agentes reales (ver README: «Docker»)
+# Para pararlo: Ctrl+C, o docker compose down.
+
+services:
+  api:
+    build: .
+    image: agent-waves
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8001"
+      FACTURAS_DB: /datos/facturas.db
+      FACTURAS_API_KEY:                       # opcional: si no se define, la clave es facturas-demo-2026
+    ports:
+      - "127.0.0.1:8001:8001"                 # solo desde tu máquina
+    volumes:
+      - facturas:/datos                       # la base de datos sobrevive a los reinicios
+
+  chat:
+    build: .                                  # la misma imagen que «api» (la segunda vez sale de la caché)
+    image: agent-waves
+    depends_on: [api]
+    # El repositorio se monta en la MISMA ruta que en tu máquina: así los worktrees que crea
+    # el chat (.claude/worktrees/...) también funcionan con el git del host.
+    working_dir: ${PWD}
+    command: ["./scripts/chat_agentes.sh", "${MODO:-mock}", ".", "--host", "0.0.0.0"]
+    user: "${CHAT_UID:-1000}:${CHAT_GID:-1000}"         # los ficheros que creen los agentes son tuyos, no de root
+    environment:
+      ANTHROPIC_API_KEY:                      # solo si quieres pagar por API (si no, usa tu sesión de Claude Code)
+      CLAUDE_CODE_OAUTH_TOKEN:                # alternativa a montar ~/.claude: token de `claude setup-token`
+      GH_TOKEN:                               # para las issues y los PR: export GH_TOKEN=$(gh auth token)
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ${PWD}:${PWD}
+      - ${HOME}/.claude:/home/app/.claude                 # tu sesión de Claude Code (modo real)
+      - ${HOME}/.claude.json:/home/app/.claude.json
+      - ${HOME}/.gitconfig:/home/app/.gitconfig:ro        # tu nombre y correo para los commits de los agentes
+
+volumes:
+  facturas:
