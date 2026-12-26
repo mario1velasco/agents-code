@@ -11,7 +11,7 @@ El repositorio tiene **dos proyectos** dentro de `src/`:
 | `chat_agentes` | El chat: un panel web desde el que lanzas agentes, ves qué hacen y despachas issues | http://localhost:8000 |
 | `facturas_api` | Una API de facturas (FastAPI + SQLite). Es el código que modifican los agentes | http://localhost:8001/docs |
 
-Lo más rápido para probarlo es `docker compose up --build` (modo real) o `MODO=mock docker compose up --build` (simulación, gratis): ver [Arrancar con Docker](#arrancar-con-docker). Si es tu primera vez, empieza por los [ejemplos de uso](#ejemplos-de-uso).
+Lo más rápido para probarlo es `./scripts/docker.sh` (modo real) o `./scripts/docker.sh arrancar mock` (simulación, gratis): ver [Arrancar con Docker](#arrancar-con-docker). Si es tu primera vez, empieza por los [ejemplos de uso](#ejemplos-de-uso).
 
 ## Por qué
 
@@ -72,7 +72,7 @@ agent-waves responde a cada una con un mecanismo que se puede leer y probar: wor
 | `src/chat_agentes/` | Proyecto 1, el chat: `orquestador.py` (Claude Agent SDK + FastAPI), `web/` (el panel y la ayuda de cuentas), `plantilla_gate/` (el quality gate que se instala al despachar una issue) y `simulacion/` (datos del modo simulación) |
 | `src/facturas_api/` | Proyecto 2, la API de facturas: `main.py` (rutas), `models.py` (Pydantic), `db.py` (SQLite) y `reglas.py` (reglas de negocio) |
 | `scripts/chat_agentes.sh` | Lanzador: crea el worktree de los agentes en el repositorio destino y arranca el chat |
-| `Dockerfile`, `compose.yaml`, `docker/` | La imagen y los dos servicios (`chat` y `api`) para arrancarlo todo con Docker |
+| `Dockerfile`, `compose.yaml`, `docker/`, `scripts/docker.sh` | La imagen, los dos servicios (`chat` y `api`) y el script que los arranca, para usarlo todo con Docker |
 | `tests/` | Tests con pytest, uno por módulo |
 | `src/mi_proyecto/` | El paquete `uv` del Ejercicio 4 (un hola mundo) |
 | `plan/` | `TODO.md` y los planes que escribe el Arquitecto cuando usas `/plan` en el chat |
@@ -84,12 +84,37 @@ agent-waves responde a cada una con un mecanismo que se puede leer y probar: wor
 
 Solo necesitas Docker (con `docker compose`), tu sesión de Claude Code iniciada en tu máquina y `gh` con sesión. La imagen ya trae Python, uv, git, `gh` y Claude Code.
 
-Desde la raíz del repositorio:
+Desde la raíz del repositorio, con un solo comando:
 
 ```bash
-export GH_TOKEN=$(gh auth token)     # una vez por terminal: para ver las issues y abrir PRs desde el contenedor
-docker compose up --build            # la primera vez construye la imagen (~1,8 GB); después basta con docker compose up
+./scripts/docker.sh                       # arranca (o reinicia) en modo real, con tu suscripción
+./scripts/docker.sh arrancar mock         # simulación: sin modelo y sin coste
+./scripts/docker.sh arrancar api-key      # modo real, cobrando a la API key del .env
+./scripts/docker.sh estado                # qué está arrancado, cómo cobra y qué issues ve
+./scripts/docker.sh logs                  # lo que va haciendo el chat (Ctrl+C para salir)
+./scripts/docker.sh parar
 ```
+
+Cada vez que arranca:
+1. coge tu token de GitHub con `gh auth token`;
+2. para lo que hubiera arrancado;
+3. rehace el worktree de los agentes si no está en tu último commit (si tiene cambios sin guardar, avisa y no lo toca);
+4. reconstruye la imagen (la primera vez tarda unos minutos; después, segundos);
+5. espera a que el chat y la API respondan;
+6. te enseña cómo ha quedado.
+
+<details>
+<summary>Lo mismo, a mano con <code>docker compose</code></summary>
+
+```bash
+export GH_TOKEN=$(gh auth token)     # en cada terminal nueva: para ver las issues y abrir PRs desde el contenedor
+docker compose down
+./scripts/chat_agentes.sh limpiar .  # solo si has commiteado algo que quieres que vean los agentes
+docker compose up -d --build         # MODO=mock para la simulación; USAR_API_KEY=1 para cobrar por API
+```
+
+No uses `docker compose restart`: reinicia con las variables que tenía cada contenedor al crearse (por ejemplo, sin `GH_TOKEN`).
+</details>
 
 **Arranca en modo real**: agentes de verdad, que gastan de tu suscripción cuando lanzas uno o despachas una issue (arrancar no gasta nada). Para la simulación, sin modelo y sin coste: `MODO=mock docker compose up`.
 
@@ -105,7 +130,8 @@ Para pararlo: Ctrl+C, o `docker compose down` si lo arrancaste en segundo plano 
 ### Credenciales del modo real
 
 - **Claude Code.** El contenedor usa tu sesión: monta `~/.claude` y `~/.claude.json`. Los agentes gastan de tu suscripción. Si prefieres no montar esa carpeta, genera un token con `claude setup-token` y pásalo con `export CLAUDE_CODE_OAUTH_TOKEN=...`.
-- **API key.** Si defines `ANTHROPIC_API_KEY`, los agentes se cobran por API (pago por uso). El chat lo avisa al arrancar.
+- **API key.** Por defecto, Docker **no** usa ninguna API key, aunque tengas `ANTHROPIC_API_KEY` en el `.env` o en la terminal: los agentes van a tu suscripción. Si quieres que se cobren por API (pago por uso, por ejemplo con la clave de la universidad), arráncalo con `USAR_API_KEY=1 docker compose up`. El chat avisa al arrancar cuando la usa.
+- **GitHub.** Sin `GH_TOKEN`, la vista «Issues» dice «No hay sesión iniciada en GitHub» (y propone `gh auth login`, que no sirve dentro de Docker). La solución: `export GH_TOKEN=$(gh auth token)` y `docker compose up -d` otra vez.
 - **git.** Los commits de los agentes llevan tu nombre y correo: el contenedor monta `~/.gitconfig` en solo lectura.
 
 ### Qué hace el contenedor con tu repositorio

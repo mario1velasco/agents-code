@@ -28,7 +28,9 @@ services:
     command: ["./scripts/chat_agentes.sh", "${MODO:-real}", ".", "--host", "0.0.0.0"]
     user: "${CHAT_UID:-1000}:${CHAT_GID:-1000}"         # los ficheros que creen los agentes son tuyos, no de root
     environment:
-      ANTHROPIC_API_KEY:                      # solo si quieres pagar por API (si no, usa tu sesión de Claude Code)
+      # Por defecto, tu suscripción (la sesión de ~/.claude). La API key de .env o de tu terminal solo llega si lo pides:
+      #   USAR_API_KEY=1 docker compose up   → los agentes se cobran por API (pago por uso)
+      ANTHROPIC_API_KEY: ${USAR_API_KEY:+${ANTHROPIC_API_KEY}}
       CLAUDE_CODE_OAUTH_TOKEN:                # alternativa a montar ~/.claude: token de `claude setup-token`
       GH_TOKEN:                               # para las issues y los PR: export GH_TOKEN=$(gh auth token)
     ports:
