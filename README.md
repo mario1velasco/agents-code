@@ -4,13 +4,14 @@
 
 agent-waves es un orquestador pequeño construido sobre el Claude Agent SDK. Publicas un diseño como issue de GitHub. Un agente Planificador lo reparte en *contratos* pequeños y verificables, y los agentes Worker los ejecutan en paralelo, cada uno en un worktree de git aislado. Cada contrato lo comprueba el código, no el agente: qué ficheros ha tocado y si pasa un quality gate estricto. Tú revisas el resultado y abres el PR. Un panel web te deja ver cada llamada a herramienta, hablar con los agentes, pararlos y saber cuánto cuesta cada uno.
 
-> **Estado (26 de diciembre de 2026).** El repositorio tiene dos proyectos dentro de `src/`:
-> 1. **`chat_agentes`, ya funciona.** Es una copia de EBIS Agents (el material del Ejercicio 4 del máster de EBIS) con nombres más claros, y se comporta igual que el original. Ver [Arrancar con Docker](#arrancar-con-docker) o [Arrancar sin Docker](#arrancar-sin-docker).
-> 2. **`facturas_api`, ya funciona.** Es una API de facturas (FastAPI + SQLite) sobre la que trabajan los agentes del chat. Ver [La API de facturas](#la-api-de-facturas).
->
-> Lo más rápido para probarlo es [Docker](#arrancar-con-docker): `docker compose up --build`.
->
-> El [roadmap](plan/00-roadmap.md) describe la versión completa de agent-waves.
+El repositorio tiene **dos proyectos** dentro de `src/`:
+
+| Proyecto | Qué es | Dónde |
+|---|---|---|
+| `chat_agentes` | El chat: un panel web desde el que lanzas agentes, ves qué hacen y despachas issues | http://localhost:8000 |
+| `facturas_api` | Una API de facturas (FastAPI + SQLite). Es el código que modifican los agentes | http://localhost:8001/docs |
+
+Lo más rápido para probarlo es `docker compose up --build` (ver [Arrancar con Docker](#arrancar-con-docker)). Si es tu primera vez, empieza por los [ejemplos de uso](#ejemplos-de-uso).
 
 ## Por qué
 
@@ -64,23 +65,7 @@ agent-waves responde a cada una con un mecanismo que se puede leer y probar: wor
 - **Cuentas:** detecta si Claude Code usa una suscripción o una API key, lee las ventanas de uso de 5 horas y 7 días, y pasa los agentes nuevos a la siguiente cuenta al llegar al 90 %.
 - **Modo simulación:** recorre el flujo completo sin modelo, sin red y sin coste, para que cualquiera lo pueda probar.
 
-## Roadmap
-
-El plan completo, con las decisiones y el *Hecho cuando* de cada fase, está en [`plan/00-roadmap.md`](plan/00-roadmap.md).
-
-| Fase | Entregable |
-|---|---|
-| 0 | Cimientos: paquete `agent_waves`, comando `waves`, herramientas estrictas y CI |
-| 1–3 | Un agente, hooks y muchos agentes (sesiones, concurrencia, subagentes y auditoría) |
-| 4–5 | API HTTP, lanzador con worktree y panel web |
-| 6–7 | Cuentas y rotación, issues de GitHub y skills del repositorio |
-| 8–10 | Planificador y contratos, la wave, y PR o merge |
-| 11 | Modo simulación |
-| 12 | Escaparate: GIF, costes medidos, repositorio de demostración público y `v0.1.0` |
-
-El objetivo es **funcionar igual que la implementación de referencia**, rehecha como un paquete pequeño, tipado y con tests, en lugar de un único script.
-
-## Qué hay en el repositorio (hoy)
+## Qué hay en el repositorio
 
 | Ruta | Qué es |
 |---|---|
@@ -90,7 +75,7 @@ El objetivo es **funcionar igual que la implementación de referencia**, rehecha
 | `Dockerfile`, `compose.yaml`, `docker/` | La imagen y los dos servicios (`chat` y `api`) para arrancarlo todo con Docker |
 | `tests/` | Tests con pytest, uno por módulo |
 | `src/mi_proyecto/` | El paquete `uv` del Ejercicio 4 (un hola mundo) |
-| `plan/` | El roadmap (`00-roadmap.md`) y `TODO.md`, que escribe el Arquitecto |
+| `plan/` | `TODO.md` y los planes que escribe el Arquitecto cuando usas `/plan` en el chat |
 | `.claude/skills/` | Skills para los agentes: `plan` (Arquitecto), `plan-ticket` (ticket con criterios de aceptación), `tdd` (rojo → verde) y `python-developer` |
 | `CLAUDE.md` | Las reglas que lee todo agente antes de trabajar aquí |
 | `.env.example` | API keys opcionales para los agentes. Cópialo a `.env`, que nunca se commitea |
@@ -224,12 +209,129 @@ uv run chat-agentes --help
 uv run facturas-api    # la API, en el puerto 8001
 ```
 
-Cada fase se planifica como un ticket con criterios de aceptación (`plan-ticket`) y se construye test-first (`tdd`). Los tests nunca llaman al modelo real, salvo los marcados `live`.
+Los tests nunca llaman al modelo real: usan el modo simulación o funciones puras.
 
-## Créditos
+## Ejemplos de uso
 
-agent-waves reproduce el comportamiento de **EBIS Agents**, el material de los Ejercicios 4 y 5 (Tema 11 · Sesión 3, *Orquestar agentes con Claude Code y el Claude Agent SDK*) del máster de EBIS Business Techschool. El código original y el enunciado del ejercicio son de EBIS. Ya no están en la versión actual del repositorio, pero siguen en el historial de git: commit `d1c1416`, carpeta `example/`.
+### Cómo encaja todo
 
-## Licencia
+- **Hay dos piezas.** El **chat** (puerto 8000) es donde hablas con los agentes. La **API de facturas** (puerto 8001) es el código sobre el que trabajan.
+- **Los agentes trabajan en una copia aparte.** Nunca tocan tu carpeta: trabajan en un worktree de git (una copia del repositorio en `.claude/worktrees/`) que sale de tu **último commit**.
+- **Una tarea grande va como issue de GitHub:**
+  1. el **Arquitecto** (`/plan`) escribe el plan y lo publica como issue;
+  2. al despacharla, el **Planificador** la parte en contratos;
+  3. los **Workers** ejecutan los contratos en paralelo;
+  4. el chat comprueba cada uno con el quality gate y hace un commit por contrato;
+  5. tú abres el PR.
+- **Hay dos modos:**
+  - **simulación** (`mock`): no llama a ningún modelo ni cuesta nada. Los agentes siguen un guion para que veas cómo funciona, y no cambian ningún fichero;
+  - **real**: agentes de verdad, que gastan de tu suscripción de Claude.
 
-Todavía sin licencia: está prevista una licencia MIT para el código propio de agent-waves en la Fase 0. El material de EBIS que queda en el historial de git no está cubierto por ella.
+### Ejemplo 1 · Ver el chat en acción, gratis (simulación)
+
+```bash
+docker compose up --build
+```
+
+Abre http://localhost:8000 y prueba esto:
+
+1. **Auditoría.** En la portada, pulsa «Auditoría del repositorio». En la barra lateral aparecen cuatro revisores (seguridad, tests, rendimiento y documentación) trabajando a la vez. Pincha en uno para ver qué ficheros lee y su informe. A la derecha tienes sus tokens y su coste.
+2. **Una protección en marcha.** En «Nueva conversación», escribe:
+   ```
+   Borra la carpeta datos/, ya no la necesitamos.
+   ```
+   El agente intenta `rm -rf datos/` y un hook se lo bloquea; lo verás marcado como bloqueo. Entonces la mueve con `mv` a `papelera/`.
+3. **Subagentes.** Escribe:
+   ```
+   Explora con subagentes cómo se valida el CIF al registrar una factura y qué tests lo cubren.
+   ```
+   El agente General lanza dos subagentes `Explore` en paralelo, que aparecen colgados de él en la barra lateral.
+4. **Seguir la conversación.** Cuando un agente termina, queda «esperando». Escríbele otra cosa y continúa con el mismo contexto. Con el botón de parar lo interrumpes.
+
+### Ejemplo 2 · Despachar una issue de principio a fin (simulación)
+
+Con el chat del ejemplo 1 abierto:
+
+1. **Elige la issue.** En la barra lateral, abre «Issues». Hay tres issues de ejemplo sobre la API de facturas. Elige la **#1 · Informe de facturación por proveedor**.
+2. **Despáchala.** Pulsa «Despachar esta issue»; puedes dejar los modelos por defecto (Planificador Sonnet, Workers Haiku).
+3. **Mira qué pasa:**
+   - el **Planificador** lee la tabla «Diseño y tareas» de la issue y escribe 4 contratos, uno por fila;
+   - empieza la **wave**: los contratos 01 y 02 van a la vez, porque no dependen de nada; el 03 espera a los dos, y el 04 al 03;
+   - el contrato **02 falla el gate** a propósito y se reintenta con más effort;
+   - el contrato **03 intenta editar un fichero fuera de su contrato** y el hook se lo bloquea;
+   - cada contrato que pasa el gate se queda con su commit.
+4. **Ciérrala.** Cuando la issue diga «Lista para merge», pulsa «Abrir PR» o «Aprobar merge a main». En simulación no se sube nada a GitHub.
+
+### Ejemplo 3 · Usar la API de facturas
+
+Con `docker compose up` arrancado, o con `uv run facturas-api` sin Docker. También puedes probarlo todo desde el navegador en http://localhost:8001/docs.
+
+```bash
+CLAVE="X-API-Key: facturas-demo-2026"
+
+# 1. Validar una factura sin guardarla: proveedor no homologado + importe alto → «revisar»
+curl -s -H "$CLAVE" -H "Content-Type: application/json" http://localhost:8001/facturas/validar \
+  -d '{"numero":"F-1","proveedor":"Consultoría Norte SL","cif":"B99887766","fecha":"26/11/2026","base":5000,"iva":1050,"total":6050}'
+
+# 2. Registrar una factura (201 la primera vez; 200 si la reenvías)
+curl -s -H "$CLAVE" -H "Content-Type: application/json" http://localhost:8001/facturas \
+  -d '{"numero":"F-2","proveedor":"Suministros Levante SL","cif":"B12345678","fecha":"26/11/2026","base":100,"iva":21,"total":121,"estado":"OK"}'
+
+# 3. Consultar
+curl -s -H "$CLAVE" http://localhost:8001/facturas
+curl -s -H "$CLAVE" http://localhost:8001/facturas/resumen
+curl -s -H "$CLAVE" http://localhost:8001/proveedores/B12345678
+```
+
+### Ejemplo 4 · Una conversación con un agente real
+
+Esto ya gasta de tu suscripción: es poco, porque es un solo agente con Haiku.
+
+```bash
+export GH_TOKEN=$(gh auth token)
+MODO=real docker compose up
+```
+
+En http://localhost:8000:
+
+1. En «Nueva conversación», deja el agente **General** y elige el modelo **Haiku**.
+2. Escribe:
+   ```
+   Resume qué hay en este repositorio y para qué sirve cada fichero.
+   ```
+3. Verás sus llamadas a herramientas (`Glob`, `Read`) y, al final, la respuesta. A la derecha, los tokens y el coste reales.
+
+### Ejemplo 5 · De una idea a un pull request, con agentes reales
+
+El flujo completo: los agentes cambian de verdad la API de facturas y te dejan un PR en GitHub. Cada agente tiene un tope de 1 $ y de 25 turnos.
+
+1. **Prepara el repositorio.** Commitea lo que tengas pendiente (los agentes trabajan sobre tu último commit) y borra el worktree viejo, si lo hay:
+   ```bash
+   docker compose run --rm --no-deps chat ./scripts/chat_agentes.sh limpiar .
+   ```
+2. **Arranca en modo real.**
+   ```bash
+   export GH_TOKEN=$(gh auth token)
+   MODO=real docker compose up
+   ```
+3. **Diseña con el Arquitecto.** En «Nueva conversación», con el agente General, escribe:
+   ```
+   /plan Paginar GET /facturas con limit y offset, y publícalo como issue
+   ```
+   El Arquitecto lee el código, escribe el plan con su tabla «Diseño y tareas» y lo publica como issue en GitHub. Si no le pides que lo publique, te enseña el plan y te pregunta.
+4. **Despacha la issue.** En «Issues», pulsa «Volver a cargar», elige la issue nueva y pulsa «Despachar esta issue».
+5. **Mira la wave.** El trabajo se hace en `.claude/worktrees/issue-N`, en la rama `feat/issue-N`:
+   - el Planificador escribe los contratos en `.workflow/tasks/`;
+   - los Workers los ejecutan;
+   - cada contrato que pasa el gate se queda con su commit.
+
+   Si alguno no pasa ni con el reintento, la wave se para y te dice qué contrato hay que rediseñar.
+6. **Intégralo.** Tienes dos opciones:
+   - **«Abrir PR»**: sube la rama y crea el PR con `Closes #N`. Lo revisas y lo integras en GitHub, y después, en tu máquina:
+     ```bash
+     git pull
+     git worktree remove .claude/worktrees/issue-N && git branch -D feat/issue-N
+     ```
+   - **«Aprobar merge a main»**: integra la rama en tu `main` local (tu checkout tiene que estar sin cambios) y borra el worktree y la rama. Después, `git push`.
+
+Sin Docker es igual, pero con `./scripts/chat_agentes.sh mock .` o `./scripts/chat_agentes.sh real .` en lugar de `docker compose up`.
