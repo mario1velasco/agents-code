@@ -7,7 +7,7 @@
 services:
   api:
     build: .
-    image: agent-waves
+    image: agents-code
     environment:
       HOST: 0.0.0.0
       PORT: "8001"
@@ -20,7 +20,7 @@ services:
 
   chat:
     build: .                                  # la misma imagen que «api» (la segunda vez sale de la caché)
-    image: agent-waves
+    image: agents-code
     depends_on: [api]
     # El repositorio se monta en la MISMA ruta que en tu máquina: así los worktrees que crea
     # el chat (.claude/worktrees/...) también funcionan con el git del host.

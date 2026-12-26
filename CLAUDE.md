@@ -1,4 +1,4 @@
-# Mi proyecto · reglas para los agentes
+# agents-code · reglas para los agentes
 
 Proyecto Python de prácticas (Tema 11 · Sesión 3). Lo gestiona `uv`. Código e identificadores en español; el chat, en español.
 

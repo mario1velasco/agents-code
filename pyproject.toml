@@ -1,7 +1,7 @@
 [project]
-name = "mi-proyecto"
+name = "agents-code"
 version = "0.1.0"
-description = "Add your description here"
+description = "Tu propio Claude Code: un chat web con agentes de programación (Claude Agent SDK) y una API de facturas para practicar"
 readme = "README.md"
 authors = [
     { name = "Mario Velasco Alonso", email = "mario1velasco@gmail.com" }
