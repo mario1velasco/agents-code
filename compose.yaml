@@ -1,6 +1,7 @@
 # Los dos proyectos con Docker. Desde la raíz del repositorio:
-#   docker compose up --build                 chat en simulación (http://localhost:8000) + API (http://localhost:8001/docs)
-#   MODO=real docker compose up --build       chat con agentes reales (ver README: «Docker»)
+#   export GH_TOKEN=$(gh auth token)          una vez por terminal: issues y PRs de GitHub
+#   docker compose up --build                 chat con agentes reales (http://localhost:8000) + API (http://localhost:8001/docs)
+#   MODO=mock docker compose up               chat en simulación: sin modelo y sin coste
 # Para pararlo: Ctrl+C, o docker compose down.
 
 services:
@@ -24,7 +25,7 @@ services:
     # El repositorio se monta en la MISMA ruta que en tu máquina: así los worktrees que crea
     # el chat (.claude/worktrees/...) también funcionan con el git del host.
     working_dir: ${PWD}
-    command: ["./scripts/chat_agentes.sh", "${MODO:-mock}", ".", "--host", "0.0.0.0"]
+    command: ["./scripts/chat_agentes.sh", "${MODO:-real}", ".", "--host", "0.0.0.0"]
     user: "${CHAT_UID:-1000}:${CHAT_GID:-1000}"         # los ficheros que creen los agentes son tuyos, no de root
     environment:
       ANTHROPIC_API_KEY:                      # solo si quieres pagar por API (si no, usa tu sesión de Claude Code)

@@ -11,7 +11,7 @@ El repositorio tiene **dos proyectos** dentro de `src/`:
 | `chat_agentes` | El chat: un panel web desde el que lanzas agentes, ves qué hacen y despachas issues | http://localhost:8000 |
 | `facturas_api` | Una API de facturas (FastAPI + SQLite). Es el código que modifican los agentes | http://localhost:8001/docs |
 
-Lo más rápido para probarlo es `docker compose up --build` (ver [Arrancar con Docker](#arrancar-con-docker)). Si es tu primera vez, empieza por los [ejemplos de uso](#ejemplos-de-uso).
+Lo más rápido para probarlo es `docker compose up --build` (modo real) o `MODO=mock docker compose up --build` (simulación, gratis): ver [Arrancar con Docker](#arrancar-con-docker). Si es tu primera vez, empieza por los [ejemplos de uso](#ejemplos-de-uso).
 
 ## Por qué
 
@@ -82,29 +82,27 @@ agent-waves responde a cada una con un mecanismo que se puede leer y probar: wor
 
 ## Arrancar con Docker
 
-Solo necesitas Docker (con `docker compose`) y, para el modo real, tu sesión de Claude Code iniciada en tu máquina. La imagen ya trae Python, uv, git, `gh` y Claude Code.
+Solo necesitas Docker (con `docker compose`), tu sesión de Claude Code iniciada en tu máquina y `gh` con sesión. La imagen ya trae Python, uv, git, `gh` y Claude Code.
 
 Desde la raíz del repositorio:
 
 ```bash
-docker compose up --build        # la primera vez construye la imagen (~1,8 GB); después basta con docker compose up
+export GH_TOKEN=$(gh auth token)     # una vez por terminal: para ver las issues y abrir PRs desde el contenedor
+docker compose up --build            # la primera vez construye la imagen (~1,8 GB); después basta con docker compose up
 ```
+
+**Arranca en modo real**: agentes de verdad, que gastan de tu suscripción cuando lanzas uno o despachas una issue (arrancar no gasta nada). Para la simulación, sin modelo y sin coste: `MODO=mock docker compose up`.
 
 Arranca dos servicios:
 
 | Servicio | Dirección | Qué es |
 |---|---|---|
-| `chat` | http://localhost:8000 | El chat de agentes, en **simulación**: sin modelo y sin coste |
+| `chat` | http://localhost:8000 | El chat de agentes, en **modo real** (o en simulación con `MODO=mock`) |
 | `api` | http://localhost:8001/docs | La API de facturas (clave `facturas-demo-2026`) |
 
 Para pararlo: Ctrl+C, o `docker compose down` si lo arrancaste en segundo plano con `-d`.
 
-### Modo real (agentes de verdad)
-
-```bash
-export GH_TOKEN=$(gh auth token)     # para ver las issues y abrir PRs desde el contenedor
-MODO=real docker compose up
-```
+### Credenciales del modo real
 
 - **Claude Code.** El contenedor usa tu sesión: monta `~/.claude` y `~/.claude.json`. Los agentes gastan de tu suscripción. Si prefieres no montar esa carpeta, genera un token con `claude setup-token` y pásalo con `export CLAUDE_CODE_OAUTH_TOKEN=...`.
 - **API key.** Si defines `ANTHROPIC_API_KEY`, los agentes se cobran por API (pago por uso). El chat lo avisa al arrancar.
@@ -230,7 +228,7 @@ Los tests nunca llaman al modelo real: usan el modo simulación o funciones pura
 ### Ejemplo 1 · Ver el chat en acción, gratis (simulación)
 
 ```bash
-docker compose up --build
+MODO=mock docker compose up --build
 ```
 
 Abre http://localhost:8000 y prueba esto:
@@ -289,7 +287,7 @@ Esto ya gasta de tu suscripción: es poco, porque es un solo agente con Haiku.
 
 ```bash
 export GH_TOKEN=$(gh auth token)
-MODO=real docker compose up
+docker compose up
 ```
 
 En http://localhost:8000:
@@ -312,7 +310,7 @@ El flujo completo: los agentes cambian de verdad la API de facturas y te dejan u
 2. **Arranca en modo real.**
    ```bash
    export GH_TOKEN=$(gh auth token)
-   MODO=real docker compose up
+   docker compose up
    ```
 3. **Diseña con el Arquitecto.** En «Nueva conversación», con el agente General, escribe:
    ```
@@ -334,4 +332,4 @@ El flujo completo: los agentes cambian de verdad la API de facturas y te dejan u
      ```
    - **«Aprobar merge a main»**: integra la rama en tu `main` local (tu checkout tiene que estar sin cambios) y borra el worktree y la rama. Después, `git push`.
 
-Sin Docker es igual, pero con `./scripts/chat_agentes.sh mock .` o `./scripts/chat_agentes.sh real .` en lugar de `docker compose up`.
+Sin Docker es igual, pero con `./scripts/chat_agentes.sh real .` en lugar de `docker compose up` (y `./scripts/chat_agentes.sh mock .` en lugar de `MODO=mock docker compose up`).
