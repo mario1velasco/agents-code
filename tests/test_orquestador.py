@@ -86,7 +86,7 @@ def test_leer_tabla_tareas_de_la_issue_de_ejemplo() -> None:
     ]
     assert [fila["depende_de"] for fila in filas] == [[], [], [1, 2], [3]]
     assert filas[3]["effort"] == "low"
-    assert filas[0]["ficheros"] == ["src/ebis_facturas_api/agregados.py", "tests/test_agregados.py"]
+    assert filas[0]["ficheros"] == ["src/facturas_api/agregados.py", "tests/test_agregados.py"]
 
 
 def test_leer_tabla_tareas_sin_tabla() -> None:

@@ -333,12 +333,12 @@ async def turno_real(ejecucion: Ejecucion, cliente, mensaje: str) -> None:
 # ---------------------------------------------------------------- 5. Un agente simulado (--mock)
 PASOS_SIMULADOS = {
     "revisor-seguridad": ["Glob src/**/*.py", "Read main.py", "Grep API_KEY", "Read db.py", "Grep execute(", "Grep DELETE"],
-    "revisor-tests": ["Glob tests/*.py", "Read test_api.py", "Read main.py", "Grep @app\\.", "Grep def test_"],
+    "revisor-tests": ["Glob tests/*.py", "Read test_facturas_api.py", "Read main.py", "Grep @app\\.", "Grep def test_"],
     "revisor-rendimiento": ["Read db.py", "Grep SELECT", "Grep CREATE TABLE", "Read main.py", "Grep fetchall"],
     "revisor-docs": ["Read README.md", "Read main.py", "Grep description=", "Read pyproject.toml"],
     "general": ["Glob **/*", "Read README.md", "Grep TODO"],
-    "planificador": ["Glob src/**/*.py", "Read README.md", "Read src/ebis_facturas_api/main.py",
-                     "Read src/ebis_facturas_api/models.py", "Read src/ebis_facturas_api/db.py", "Read tests/test_api.py"],
+    "planificador": ["Glob src/**/*.py", "Read README.md", "Read src/facturas_api/main.py",
+                     "Read src/facturas_api/models.py", "Read src/facturas_api/db.py", "Read tests/test_facturas_api.py"],
 }
 PRECIO_POR_TOKEN = {"opus": (4e-6, 20e-6), "sonnet": (2e-6, 10e-6), "haiku": (0.1e-6, 0.5e-6)}   # USD por token (5.5)
 
@@ -348,7 +348,7 @@ def pasos_worker_simulado(ejecucion: Ejecucion, mensaje: str) -> list[str]:
     pasos = [f"Read {tarea.group(0) if tarea else 'contrato'}"] + [f"Read {fichero}" for fichero in ejecucion.permitidos if not fichero.startswith("tests/")]
     pasos += [f"Write {fichero}" for fichero in ejecucion.permitidos]
     if ejecucion.etiqueta.endswith("-03") and ejecucion.turnos == 1:                      # para ver el hook de contrato en la demo
-        pasos.insert(-1, "Edit src/ebis_facturas_api/db.py")
+        pasos.insert(-1, "Edit src/facturas_api/db.py")
     return pasos + ["Bash scripts/gate.sh " + " ".join(ejecucion.permitidos)]
 
 
@@ -427,8 +427,8 @@ def tema_plan(mensaje: str) -> str:
 
 def pasos_plan_simulado(mensaje: str) -> list[str]:
     nombre_plan = f"{len(ISSUES) + 1:02d}-{a_slug(tema_plan(mensaje))}"
-    pasos = ["Skill plan", "Read CLAUDE.md", "Glob src/**/*.py", "Read src/ebis_facturas_api/main.py",
-             "Read src/ebis_facturas_api/db.py", "Grep def test_", f"Write plan/{nombre_plan}.md", "Edit plan/TODO.md"]
+    pasos = ["Skill plan", "Read CLAUDE.md", "Glob src/**/*.py", "Read src/facturas_api/main.py",
+             "Read src/facturas_api/db.py", "Grep def test_", f"Write plan/{nombre_plan}.md", "Edit plan/TODO.md"]
     if PIDE_PUBLICAR.search(mensaje):
         pasos.append(f"Bash gh issue create --label funcionalidad --body-file plan/{nombre_plan}.md")
     return pasos
@@ -445,8 +445,8 @@ def publicar_plan_simulado(id_: int) -> str:
               f"- Ningún módulo hace esto todavía.\n\n## Decisiones\n- La lógica va en un módulo nuevo (`{modulo}.py`), "
               f"función pura: se prueba sin la API.\n- La ruta, en `main.py`, protegida con `X-API-Key`.\n\n"
               f"## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n"
-              f"| 01 · Lógica | `src/ebis_facturas_api/{modulo}.py` + `tests/test_{modulo}.py` | medium | — |\n"
-              f"| 02 · Ruta en la API | `src/ebis_facturas_api/main.py` + `tests/test_{modulo}_api.py` | medium | 01 |\n"
+              f"| 01 · Lógica | `src/facturas_api/{modulo}.py` + `tests/test_{modulo}.py` | medium | — |\n"
+              f"| 02 · Ruta en la API | `src/facturas_api/main.py` + `tests/test_{modulo}_api.py` | medium | 01 |\n"
               f"| 03 · Documentación | `README.md` | low | 02 |\n\n"
               f"## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado.\n- `uv run pytest -q` en verde.")
     ISSUES[numero] = {"numero": numero, "titulo": titulo, "etiquetas": ["funcionalidad"], "cuerpo": cuerpo, "fase": "abierta",
@@ -458,16 +458,16 @@ def publicar_plan_simulado(id_: int) -> str:
 
 
 SUBAGENTES_DEMO = [   # (descripción, pasos, informe) de los dos Explore que lanza el agente general en --mock
-    ("Dónde se valida el CIF", ["Grep cif", "Read src/ebis_facturas_api/reglas.py", "Read src/ebis_facturas_api/models.py"],
+    ("Dónde se valida el CIF", ["Grep cif", "Read src/facturas_api/reglas.py", "Read src/facturas_api/models.py"],
      "reglas.py:14 · formato_cif_valido comprueba longitud y letra inicial.\nmodels.py:38 · la llama el validador "
      "del modelo Factura al registrarla."),
-    ("Qué tests cubren el CIF", ["Glob tests/*.py", "Grep cif tests/", "Read tests/test_api.py"],
-     "tests/test_api.py:52 · prueba un CIF válido.\ntests/test_api.py:61 · prueba un CIF demasiado corto.\n"
+    ("Qué tests cubren el CIF", ["Glob tests/*.py", "Grep cif tests/", "Read tests/test_facturas_api.py"],
+     "tests/test_facturas_api.py:52 · prueba un CIF válido.\ntests/test_facturas_api.py:61 · prueba un CIF demasiado corto.\n"
      "Ningún test usa un CIF que termine en letra."),
 ]
 RESPUESTA_SUBAGENTES = ("He repartido la búsqueda entre dos subagentes Explore, en paralelo.\n"
                         "1. reglas.py:14 · formato_cif_valido valida el CIF; models.py:38 la llama al registrar la factura.\n"
-                        "2. tests/test_api.py · hay un caso válido y uno corto, pero ninguno con CIF terminado en letra.\n"
+                        "2. tests/test_facturas_api.py · hay un caso válido y uno corto, pero ninguno con CIF terminado en letra.\n"
                         "Propuesta: añadir ese test antes de tocar la validación.")
 
 
@@ -498,12 +498,12 @@ async def subagentes_simulados(ejecucion: Ejecucion, args, hooks: dict) -> None:
     await asyncio.gather(*(simular_uno(indice, *datos_demo) for indice, datos_demo in enumerate(SUBAGENTES_DEMO)))
 
 
-RESPUESTAS_SIMULADAS = {   # lo que contestaría cada revisor sobre ebis-repo/ (EBIS Facturas)
-    "revisor-seguridad": "1. main.py:17 · Alta · La API key tiene un valor por defecto (ebis-demo-2026): si falta "
-                         "EBIS_API_KEY, la API arranca con una clave conocida.\n"
+RESPUESTAS_SIMULADAS = {   # lo que contestaría cada revisor sobre src/facturas_api/ (la API de facturas)
+    "revisor-seguridad": "1. main.py:17 · Alta · La API key tiene un valor por defecto (facturas-demo-2026): si falta "
+                         "FACTURAS_API_KEY, la API arranca con una clave conocida.\n"
                          "2. main.py:91 · Alta · DELETE /facturas vacía la tabla entera sin confirmación ni registro.\n"
                          "3. models.py:40 · Media · La fecha se acepta en dos formatos sin rechazar fechas futuras.",
-    "revisor-tests": "1. tests/test_api.py · Alta · Ningún test cubre DELETE /facturas.\n"
+    "revisor-tests": "1. tests/test_facturas_api.py · Alta · Ningún test cubre DELETE /facturas.\n"
                      "2. reglas.py:14 · Media · formato_cif_valido no se prueba con CIF que terminan en letra.\n"
                      "3. main.py:71 · Baja · /resumen solo se prueba sin el filtro de fecha.",
     "revisor-rendimiento": "1. db.py:85 · Media · listar() devuelve todas las facturas con fetchall(): no hay paginación.\n"
@@ -512,12 +512,12 @@ RESPUESTAS_SIMULADAS = {   # lo que contestaría cada revisor sobre ebis-repo/ (
     "revisor-docs": "1. README.md · Media · No explica que hay que enviar la cabecera X-API-Key.\n"
                     "2. main.py:91 · Media · DELETE /facturas no aparece en el README.\n"
                     "3. reglas.py:18 · Baja · validar() no tiene docstring y aplica cuatro reglas distintas.",
-    "general": "He revisado el repositorio: es una API FastAPI con SQLite (src/ebis_facturas_api) y sus tests en "
-               "tests/test_api.py. No he encontrado ningún TODO pendiente.",
+    "general": "He revisado el repositorio: es una API FastAPI con SQLite (src/facturas_api) y sus tests en "
+               "tests/test_facturas_api.py. No he encontrado ningún TODO pendiente.",
 }
 RESPUESTAS_AL_CONTINUAR = {   # respuesta a un «Continuar»: el agente recuerda lo que dijo antes
     "revisor-seguridad": "Sobre el punto 1: que la API no arranque sin clave.\n\n"
-                         "    API_KEY = os.environ[\"EBIS_API_KEY\"]   # sin valor por defecto\n\n"
+                         "    API_KEY = os.environ[\"FACTURAS_API_KEY\"]   # sin valor por defecto\n\n"
                          "Si la variable no existe, falla al arrancar en vez de aceptar una clave pública.",
     "revisor-tests": "Para el punto 1, un test que registre dos facturas, llame a DELETE /facturas y compruebe "
                      "que GET /facturas devuelve una lista vacía.",
@@ -632,30 +632,30 @@ MAX_WORKERS = 4
 CARPETA_PAQUETE = Path(__file__).resolve().parent     # src/chat_agentes/
 ISSUES_DEMO = [   # las de --mock: las mismas que sube scripts/issues.sh desde issues/*.md
     {"numero": 1, "titulo": 'Informe de facturación por proveedor', "etiquetas": ['funcionalidad'],
-     "cuerpo": 'Plan semilla del Arquitecto. Lo despacha Chat Agentes: el Planificador escribe un contrato por fila de «Diseño y tareas» y los workers lo ejecutan en `feat/issue-N`.\n\n## Objetivo\nContabilidad quiere saber cuánto se ha facturado por proveedor sin exportar nada a una hoja de cálculo.\nNueva ruta `GET /informes/proveedores`: por cada CIF con facturas, nombre del proveedor, número de facturas, importe total y si está homologado en el maestro (`null` si no está dado de alta).\n\n## Contexto (medido en el repositorio)\n- `db.proveedor(cif)` devuelve un proveedor; no hay forma de leer el maestro entero (4 proveedores, uno sin homologar).\n- `db.listar()` sin filtros devuelve todas las facturas; `Factura` trae `cif`, `proveedor` y `total` (`Decimal`).\n- `db.py` arrastra 3 errores de `basedpyright` estricto (filas `sqlite3.Row` sin tipo): el contrato que toque `db.py` los deja en PASS.\n\n## Decisiones\n- La agregación va en un módulo nuevo (`agregados.py`), función pura sin base de datos: se prueba sin la API.\n- El modelo de salida (`InformeProveedor`) vive en `agregados.py`: `models.py` no se toca.\n- Filtro opcional `?estado=`. Orden por importe total, de mayor a menor. Protegida con `X-API-Key`.\n\n## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n| 01 · Agregación por proveedor | `src/ebis_facturas_api/agregados.py` + `tests/test_agregados.py` | medium | — |\n| 02 · Maestro de proveedores completo | `src/ebis_facturas_api/db.py` + `tests/test_db_proveedores.py` | medium | — |\n| 03 · Endpoint GET /informes/proveedores | `src/ebis_facturas_api/main.py` + `tests/test_informe_proveedores.py` | medium | 01, 02 |\n| 04 · Documentación del endpoint | `README.md` | low | 03 |\n\nFirmas comunes:\n```python\nclass InformeProveedor(BaseModel):\n    cif: str; nombre: str; num_facturas: int; importe_total: Decimal; homologado: bool | None\n\ndef por_proveedor(facturas: list[Factura], maestro: dict[str, Proveedor]) -> list[InformeProveedor]: ...\ndef proveedores() -> dict[str, Proveedor]: ...      # en db.py, clave = CIF\n```\n\n## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado (ruff, basedpyright estricto, pytest).\n- Tests nuevos de la agregación, del maestro y de la ruta; `uv run pytest -q` en verde.'},
+     "cuerpo": 'Plan semilla del Arquitecto. Lo despacha Chat Agentes: el Planificador escribe un contrato por fila de «Diseño y tareas» y los workers lo ejecutan en `feat/issue-N`.\n\n## Objetivo\nContabilidad quiere saber cuánto se ha facturado por proveedor sin exportar nada a una hoja de cálculo.\nNueva ruta `GET /informes/proveedores`: por cada CIF con facturas, nombre del proveedor, número de facturas, importe total y si está homologado en el maestro (`null` si no está dado de alta).\n\n## Contexto (medido en el repositorio)\n- `db.proveedor(cif)` devuelve un proveedor; no hay forma de leer el maestro entero (4 proveedores, uno sin homologar).\n- `db.listar()` sin filtros devuelve todas las facturas; `Factura` trae `cif`, `proveedor` y `total` (`Decimal`).\n- `db.py` arrastra 7 errores de `basedpyright` estricto (filas `sqlite3.Row` sin tipo): el contrato que toque `db.py` los deja en PASS.\n\n## Decisiones\n- La agregación va en un módulo nuevo (`agregados.py`), función pura sin base de datos: se prueba sin la API.\n- El modelo de salida (`InformeProveedor`) vive en `agregados.py`: `models.py` no se toca.\n- Filtro opcional `?estado=`. Orden por importe total, de mayor a menor. Protegida con `X-API-Key`.\n\n## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n| 01 · Agregación por proveedor | `src/facturas_api/agregados.py` + `tests/test_agregados.py` | medium | — |\n| 02 · Maestro de proveedores completo | `src/facturas_api/db.py` + `tests/test_db_proveedores.py` | medium | — |\n| 03 · Endpoint GET /informes/proveedores | `src/facturas_api/main.py` + `tests/test_informe_proveedores.py` | medium | 01, 02 |\n| 04 · Documentación del endpoint | `README.md` | low | 03 |\n\nFirmas comunes:\n```python\nclass InformeProveedor(BaseModel):\n    cif: str; nombre: str; num_facturas: int; importe_total: Decimal; homologado: bool | None\n\ndef por_proveedor(facturas: list[Factura], maestro: dict[str, Proveedor]) -> list[InformeProveedor]: ...\ndef proveedores() -> dict[str, Proveedor]: ...      # en db.py, clave = CIF\n```\n\n## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado (ruff, basedpyright estricto, pytest).\n- Tests nuevos de la agregación, del maestro y de la ruta; `uv run pytest -q` en verde.'},
     {"numero": 2, "titulo": 'Paginar GET /facturas', "etiquetas": ['rendimiento'],
-     "cuerpo": 'Plan semilla del Arquitecto. Lo despacha Chat Agentes: el Planificador escribe un contrato por fila de «Diseño y tareas» y los workers lo ejecutan en `feat/issue-N`.\n\n## Objetivo\n`GET /facturas` devuelve todas las facturas de golpe. Con miles de facturas, la respuesta crece sin límite.\nAñadir `limit` y `offset`.\n\n## Contexto (medido en el repositorio)\n- `db.listar(estado, fecha)` hace `SELECT * … ORDER BY creado DESC` sin límite.\n- `GET /facturas/resumen` también usa `db.listar()` y necesita **todas** las facturas: no se puede paginar por defecto en la base de datos.\n- `db.py` arrastra 3 errores de `basedpyright` estricto (filas `sqlite3.Row` sin tipo): el contrato que toque `db.py` los deja en PASS.\n\n## Decisiones\n- En `db.listar()`, `limit=None` (sin límite) por defecto: el resumen sigue igual.\n- En la ruta, `limit` 50 por defecto y 200 como máximo; `offset` 0 por defecto. Fuera de rango → 422 (validación de FastAPI con `Query(ge=…, le=…)`).\n- La paginación va en SQL (`LIMIT ? OFFSET ?`), no recortando en Python.\n\n## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n| 01 · limit y offset en db.listar | `src/ebis_facturas_api/db.py` + `tests/test_db_paginacion.py` | medium | — |\n| 02 · Parámetros en GET /facturas | `src/ebis_facturas_api/main.py` + `tests/test_paginacion_api.py` | medium | 01 |\n| 03 · Paginación en el README | `README.md` | low | 02 |\n\nFirmas comunes:\n```python\ndef listar(estado: str | None = None, fecha: date | None = None,\n           limit: int | None = None, offset: int = 0) -> list[Factura]: ...\n```\n\n## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado (ruff, basedpyright estricto, pytest).\n- Tests nuevos de `db.listar()` paginado y de la ruta con `limit` y `offset`; `uv run pytest -q` en verde.'},
-    {"numero": 3, "titulo": 'Que la API no arranque sin EBIS_API_KEY', "etiquetas": ['seguridad'],
-     "cuerpo": 'Plan semilla del Arquitecto. Lo despacha Chat Agentes: el Planificador escribe un contrato por fila de «Diseño y tareas» y los workers lo ejecutan en `feat/issue-N`.\n\n## Objetivo\nSi falta la variable `EBIS_API_KEY`, la API arranca con la clave de ejemplo `ebis-demo-2026`. En producción eso deja la API abierta con una clave conocida.\nDebe fallar al arrancar y decir qué variable falta.\n\n## Contexto (medido en el repositorio)\n- `main.py` lee la clave al importar: `API_KEY = os.environ.get("EBIS_API_KEY", "ebis-demo-2026")`.\n- El arranque está en `lifespan()`, que hoy solo llama a `db.inicializar()`.\n- `tests/test_api.py` crea el cliente sin definir `EBIS_API_KEY`: con el cambio, su fixture tiene que definirla.\n\n## Decisiones\n- La comprobación va en `lifespan()`, al arrancar, no en cada petición.\n- Sin valor por defecto. El error nombra la variable y cómo darla (entorno o `.env`).\n- `comprobar_api_key()` compara con la clave leída al arrancar.\n\n## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n| 01 · Clave obligatoria al arrancar | `src/ebis_facturas_api/main.py` + `tests/test_arranque.py` + `tests/test_api.py` | medium | — |\n| 02 · EBIS_API_KEY en el README | `README.md` | low | — |\n\nFirmas comunes:\n```python\ndef clave_api() -> str: ...   # lee EBIS_API_KEY; RuntimeError("Falta EBIS_API_KEY: …") si no está\n```\n\n## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado (ruff, basedpyright estricto, pytest).\n- Test nuevo: sin `EBIS_API_KEY`, arrancar la aplicación lanza un error con el nombre de la variable; `uv run pytest -q` en verde.'},
+     "cuerpo": 'Plan semilla del Arquitecto. Lo despacha Chat Agentes: el Planificador escribe un contrato por fila de «Diseño y tareas» y los workers lo ejecutan en `feat/issue-N`.\n\n## Objetivo\n`GET /facturas` devuelve todas las facturas de golpe. Con miles de facturas, la respuesta crece sin límite.\nAñadir `limit` y `offset`.\n\n## Contexto (medido en el repositorio)\n- `db.listar(estado, fecha)` hace `SELECT * … ORDER BY creado DESC` sin límite.\n- `GET /facturas/resumen` también usa `db.listar()` y necesita **todas** las facturas: no se puede paginar por defecto en la base de datos.\n- `db.py` arrastra 7 errores de `basedpyright` estricto (filas `sqlite3.Row` sin tipo): el contrato que toque `db.py` los deja en PASS.\n\n## Decisiones\n- En `db.listar()`, `limit=None` (sin límite) por defecto: el resumen sigue igual.\n- En la ruta, `limit` 50 por defecto y 200 como máximo; `offset` 0 por defecto. Fuera de rango → 422 (validación de FastAPI con `Query(ge=…, le=…)`).\n- La paginación va en SQL (`LIMIT ? OFFSET ?`), no recortando en Python.\n\n## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n| 01 · limit y offset en db.listar | `src/facturas_api/db.py` + `tests/test_db_paginacion.py` | medium | — |\n| 02 · Parámetros en GET /facturas | `src/facturas_api/main.py` + `tests/test_paginacion_api.py` | medium | 01 |\n| 03 · Paginación en el README | `README.md` | low | 02 |\n\nFirmas comunes:\n```python\ndef listar(estado: str | None = None, fecha: date | None = None,\n           limit: int | None = None, offset: int = 0) -> list[Factura]: ...\n```\n\n## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado (ruff, basedpyright estricto, pytest).\n- Tests nuevos de `db.listar()` paginado y de la ruta con `limit` y `offset`; `uv run pytest -q` en verde.'},
+    {"numero": 3, "titulo": 'Que la API no arranque sin FACTURAS_API_KEY', "etiquetas": ['seguridad'],
+     "cuerpo": 'Plan semilla del Arquitecto. Lo despacha Chat Agentes: el Planificador escribe un contrato por fila de «Diseño y tareas» y los workers lo ejecutan en `feat/issue-N`.\n\n## Objetivo\nSi falta la variable `FACTURAS_API_KEY`, la API arranca con la clave de ejemplo `facturas-demo-2026`. En producción eso deja la API abierta con una clave conocida.\nDebe fallar al arrancar y decir qué variable falta.\n\n## Contexto (medido en el repositorio)\n- `main.py` lee la clave al importar: `API_KEY = os.environ.get("FACTURAS_API_KEY", "facturas-demo-2026")`.\n- El arranque está en `lifespan()`, que hoy solo llama a `db.inicializar()`.\n- `tests/test_facturas_api.py` crea el cliente sin definir `FACTURAS_API_KEY`: con el cambio, su fixture tiene que definirla.\n\n## Decisiones\n- La comprobación va en `lifespan()`, al arrancar, no en cada petición.\n- Sin valor por defecto. El error nombra la variable y cómo darla (entorno o `.env`).\n- `comprobar_api_key()` compara con la clave leída al arrancar.\n\n## Diseño y tareas\n| Contrato | Ficheros | effort | Depende de |\n|---|---|---|---|\n| 01 · Clave obligatoria al arrancar | `src/facturas_api/main.py` + `tests/test_arranque.py` + `tests/test_facturas_api.py` | medium | — |\n| 02 · FACTURAS_API_KEY en el README | `README.md` | low | — |\n\nFirmas comunes:\n```python\ndef clave_api() -> str: ...   # lee FACTURAS_API_KEY; RuntimeError("Falta FACTURAS_API_KEY: …") si no está\n```\n\n## Criterio de aceptación\n- `scripts/gate.sh` da PASS en cada fichero tocado (ruff, basedpyright estricto, pytest).\n- Test nuevo: sin `FACTURAS_API_KEY`, arrancar la aplicación lanza un error con el nombre de la variable; `uv run pytest -q` en verde.'},
 ]
 PLANES_DEMO = {
     2: {"tarea": "Paginar GET /facturas", "resumen": "Primero la consulta, después la ruta que la usa; el README va aparte.",
          "verificacion_final": "uv run pytest -q", "subtareas": [
         {"id": "S1", "titulo": "limit y offset en db.listar", "depende_de": [], "objetivo": "…",
-         "ficheros_permitidos": ["src/ebis_facturas_api/db.py", "tests/test_db_paginacion.py"],
-         "contexto_minimo": ["src/ebis_facturas_api/db.py"], "criterio_hecho": "uv run pytest -q tests/test_db_paginacion.py"},
+         "ficheros_permitidos": ["src/facturas_api/db.py", "tests/test_db_paginacion.py"],
+         "contexto_minimo": ["src/facturas_api/db.py"], "criterio_hecho": "uv run pytest -q tests/test_db_paginacion.py"},
         {"id": "S2", "titulo": "Parámetros en GET /facturas", "depende_de": ["S1"], "objetivo": "…",
-         "ficheros_permitidos": ["src/ebis_facturas_api/main.py", "tests/test_paginacion.py"],
-         "contexto_minimo": ["src/ebis_facturas_api/main.py"], "criterio_hecho": "uv run pytest -q tests/test_paginacion.py"},
+         "ficheros_permitidos": ["src/facturas_api/main.py", "tests/test_paginacion.py"],
+         "contexto_minimo": ["src/facturas_api/main.py"], "criterio_hecho": "uv run pytest -q tests/test_paginacion.py"},
         {"id": "S3", "titulo": "Paginación en el README", "depende_de": [], "objetivo": "…",
          "ficheros_permitidos": ["README.md"], "contexto_minimo": ["README.md"], "criterio_hecho": "grep -q offset README.md"}]},
-    3: {"tarea": "Que la API no arranque sin EBIS_API_KEY", "resumen": "Dos cambios independientes.",
+    3: {"tarea": "Que la API no arranque sin FACTURAS_API_KEY", "resumen": "Dos cambios independientes.",
          "verificacion_final": "uv run pytest -q", "subtareas": [
         {"id": "S1", "titulo": "Clave obligatoria al arrancar", "depende_de": [], "objetivo": "…",
-         "ficheros_permitidos": ["src/ebis_facturas_api/main.py", "tests/test_arranque.py"],
-         "contexto_minimo": ["src/ebis_facturas_api/main.py"], "criterio_hecho": "uv run pytest -q tests/test_arranque.py"},
-        {"id": "S2", "titulo": "EBIS_API_KEY en el README", "depende_de": [], "objetivo": "…",
-         "ficheros_permitidos": ["README.md"], "contexto_minimo": ["README.md"], "criterio_hecho": "grep -q EBIS_API_KEY README.md"}]},
+         "ficheros_permitidos": ["src/facturas_api/main.py", "tests/test_arranque.py"],
+         "contexto_minimo": ["src/facturas_api/main.py"], "criterio_hecho": "uv run pytest -q tests/test_arranque.py"},
+        {"id": "S2", "titulo": "FACTURAS_API_KEY en el README", "depende_de": [], "objetivo": "…",
+         "ficheros_permitidos": ["README.md"], "contexto_minimo": ["README.md"], "criterio_hecho": "grep -q FACTURAS_API_KEY README.md"}]},
 }
 ISSUES: dict[int, dict] = {}      # número → issue + cómo va (fase, contratos, estado de cada tarea, STATE.md)
 ESTADO_GITHUB = {"comprobado": False, "ok": False, "motivo": "", "ayuda": "", "comando": ""}
