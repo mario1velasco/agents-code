@@ -45,6 +45,9 @@ CLAUDE.local.md
 .coverage.*
 htmlcov/
 
+# Bases de datos locales (la API de facturas crea facturas.db)
+*.db
+
 # Logs y ficheros del sistema/editor
 *.log
 .DS_Store
